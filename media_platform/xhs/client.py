@@ -21,6 +21,8 @@ from tenacity import retry, stop_after_attempt, wait_fixed, retry_if_result
 import config
 from base.base_crawler import AbstractApiClient
 from tools import utils
+from tools.request_throttle import RequestType
+from tools.throttle_config import is_throttle_enabled, throttle_instance
 from html import unescape
 
 from .exception import DataFetchError, IPBlockError
@@ -225,6 +227,11 @@ class XiaoHongShuClient(AbstractApiClient):
             "sort": sort.value,
             "note_type": note_type.value,
         }
+        
+        # 使用智能频率控制
+        if is_throttle_enabled():
+            await throttle_instance.wait_before_request(RequestType.SEARCH)
+        
         return await self.post(uri, data)
 
     async def get_note_by_id(
@@ -256,6 +263,11 @@ class XiaoHongShuClient(AbstractApiClient):
             "xsec_token": xsec_token,
         }
         uri = "/api/sns/web/v1/feed"
+        
+        # 使用智能频率控制
+        if is_throttle_enabled():
+            await throttle_instance.wait_before_request(RequestType.NOTE_DETAIL)
+        
         res = await self.post(uri, data)
         if res and res.get("items"):
             res_dict: Dict = res["items"][0]["note_card"]
@@ -288,6 +300,11 @@ class XiaoHongShuClient(AbstractApiClient):
             "image_formats": "jpg,webp,avif",
             "xsec_token": xsec_token,
         }
+        
+        # 使用智能频率控制
+        if is_throttle_enabled():
+            await throttle_instance.wait_before_request(RequestType.COMMENT)
+        
         return await self.get(uri, params)
 
     async def get_note_sub_comments(
@@ -320,6 +337,11 @@ class XiaoHongShuClient(AbstractApiClient):
             "top_comment_id": "",
             "xsec_token": xsec_token,
         }
+        
+        # 使用智能频率控制
+        if is_throttle_enabled():
+            await throttle_instance.wait_before_request(RequestType.SUB_COMMENT)
+        
         return await self.get(uri, params)
 
     async def get_note_all_comments(
